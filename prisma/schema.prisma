@@ -1,0 +1,17 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Account {
+  id           String   @id @default(cuid())
+  username     String   @unique @db.VarChar(16)
+  passwordHash String   @db.VarChar(100)
+  character    Int?     @db.TinyInt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
