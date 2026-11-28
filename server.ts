@@ -4,7 +4,7 @@ import next from "next";
 import { Server } from "socket.io";
 import { registerSocketHandlers } from "./src/server/socket";
 
-const dev = !process.argv.includes("--prod");
+const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT ?? 3000);
 const hostname = "localhost";
 
