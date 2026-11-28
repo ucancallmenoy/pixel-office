@@ -11,7 +11,7 @@ export async function startSession(userId: string, username: string) {
   (await cookies()).set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_SECONDS,
   });
