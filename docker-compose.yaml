@@ -13,6 +13,8 @@ services:
       DATABASE_URL: ${DATABASE_URL}
     expose:
       - "${PORT}"
+    ports:
+      - "${PORT}:${PORT}"
     networks:
       - shared-network
 
