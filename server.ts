@@ -5,7 +5,7 @@ import { Server } from "socket.io";
 import { registerSocketHandlers } from "./src/server/socket";
 
 const dev = process.env.NODE_ENV !== "production";
-const port = Number(process.env.PORT ?? 3000);
+const port = Number(process.env.PORT ?? 3040);
 const hostname = "localhost";
 
 const httpServer = createServer((req, res) => {
