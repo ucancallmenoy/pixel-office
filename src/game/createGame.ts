@@ -1,9 +1,10 @@
 import Phaser from "phaser";
 import type { Socket } from "socket.io-client";
-import { DIR_VEC, isWalkable, type Dir } from "@/shared/office";
-import type { PlayerInfo } from "@/shared/types";
+import { DIR_VEC, type Dir } from "@/shared/office";
+import { ROOMS, isWalkable, type RoomDef } from "@/shared/rooms";
+import type { PlayerInfo, RoomSnapshot } from "@/shared/types";
 import { drawRoom } from "./drawRoom";
-import { GAME_H, GAME_W } from "./iso";
+import { GAME_H, GAME_W, setRoomView } from "./iso";
 import { PlayerSprite } from "./PlayerSprite";
 
 const KEY_DIRS: Record<string, Dir> = {
@@ -13,28 +14,25 @@ const KEY_DIRS: Record<string, Dir> = {
   KeyA: "NW", ArrowLeft: "NW",
 };
 
-interface Deps {
-  socket: Socket;
-  you: PlayerInfo;
-  players: PlayerInfo[];
-}
-
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement;
 
-class OfficeScene extends Phaser.Scene {
+class RoomScene extends Phaser.Scene {
   private sprites = new Map<string, PlayerSprite>();
+  private roomObjects: Phaser.GameObjects.GameObject[] = [];
+  private room!: RoomDef;
+  private myId: string;
   private held: Dir[] = [];
   private cleanups: Array<() => void> = [];
 
-  constructor(private deps: Deps) {
-    super("office");
+  constructor(private socket: Socket, private initial: RoomSnapshot) {
+    super("room");
+    this.myId = initial.you.id;
   }
 
   create() {
-    const { socket, you, players } = this.deps;
-    drawRoom(this);
-    for (const p of [you, ...players]) this.addPlayer(p);
+    const socket = this.socket;
+    this.loadRoom(this.initial);
 
     const onDown = (e: KeyboardEvent) => {
       if (isTyping(e.target)) {
@@ -63,14 +61,16 @@ class OfficeScene extends Phaser.Scene {
     const onMoved = (m: { id: string; x: number; y: number; dir: Dir }) =>
       this.sprites.get(m.id)?.moveTo(m.x, m.y, m.dir);
     const onCorrected = (m: { x: number; y: number; dir: Dir }) =>
-      this.sprites.get(you.id)?.snapTo(m.x, m.y, m.dir);
+      this.sprites.get(this.myId)?.snapTo(m.x, m.y, m.dir);
     const onChat = (m: { id: string; text: string }) => this.sprites.get(m.id)?.say(m.text);
+    const onChanged = (s: RoomSnapshot) => this.loadRoom(s);
 
     socket.on("player:joined", onJoined);
     socket.on("player:left", onLeft);
     socket.on("player:moved", onMoved);
     socket.on("player:corrected", onCorrected);
     socket.on("chat:message", onChat);
+    socket.on("room:changed", onChanged);
 
     this.cleanups.push(() => {
       socket.off("player:joined", onJoined);
@@ -78,6 +78,7 @@ class OfficeScene extends Phaser.Scene {
       socket.off("player:moved", onMoved);
       socket.off("player:corrected", onCorrected);
       socket.off("chat:message", onChat);
+      socket.off("room:changed", onChanged);
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
       window.removeEventListener("blur", onBlur);
@@ -90,9 +91,22 @@ class OfficeScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, run);
   }
 
+  /** Clear whatever room is showing and build the one in the snapshot. */
+  private loadRoom(s: RoomSnapshot) {
+    for (const sp of this.sprites.values()) sp.destroy();
+    this.sprites.clear();
+    for (const o of this.roomObjects) o.destroy();
+
+    this.held = [];
+    this.room = ROOMS[s.room];
+    setRoomView(this.room.cols, this.room.rows);
+    this.roomObjects = drawRoom(this, this.room);
+    for (const p of [s.you, ...s.players]) this.addPlayer(p);
+  }
+
   private addPlayer(p: PlayerInfo) {
     if (this.sprites.has(p.id)) return;
-    this.sprites.set(p.id, new PlayerSprite(this, p, p.id === this.deps.you.id));
+    this.sprites.set(p.id, new PlayerSprite(this, p, p.id === this.myId));
   }
 
   private isOccupied(x: number, y: number, self: PlayerSprite) {
@@ -103,7 +117,7 @@ class OfficeScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     for (const s of this.sprites.values()) s.update(delta);
 
-    const me = this.sprites.get(this.deps.you.id);
+    const me = this.sprites.get(this.myId);
     const dir = this.held[this.held.length - 1];
     if (!me || me.moving || !dir) return;
 
@@ -111,14 +125,14 @@ class OfficeScene extends Phaser.Scene {
     const nx = me.toX + dx;
     const ny = me.toY + dy;
     me.face(dir);
-    if (!isWalkable(nx, ny) || this.isOccupied(nx, ny, me)) return;
+    if (!isWalkable(this.room, nx, ny) || this.isOccupied(nx, ny, me)) return;
 
-    me.moveTo(nx, ny, dir);
-    this.deps.socket.emit("player:move", { dir });
+    me.moveTo(nx, ny, dir); // predict locally, server validates
+    this.socket.emit("player:move", { dir });
   }
 }
 
-export function createGame(parent: HTMLElement, socket: Socket, you: PlayerInfo, players: PlayerInfo[]) {
+export function createGame(parent: HTMLElement, socket: Socket, initial: RoomSnapshot) {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -129,6 +143,6 @@ export function createGame(parent: HTMLElement, socket: Socket, you: PlayerInfo,
     backgroundColor: "#1a1c2c",
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   });
-  game.scene.add("office", new OfficeScene({ socket, you, players }), true);
+  game.scene.add("room", new RoomScene(socket, initial), true);
   return game;
 }

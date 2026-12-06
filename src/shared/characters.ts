@@ -4,15 +4,21 @@ export const OUTLINE = 0x15121c;
 export const SPRITE_H = 20;
 export const SPRITE_CX = 8;
 
+export type HairStyle =
+  | "short" | "tuft" | "sidepart" | "spiky" | "pompadour" | "quiff" | "curly"
+  | "long" | "bangs" | "wavy" | "bob" | "ponytail" | "bun" | "twintails";
+
 export interface CharacterDef {
   name: string;
   skin: number;
   hair: number;
+  hairStyle: HairStyle;
+  hairAcc?: "ribbons" | "clip" | "beanie";
   top: number;
   bottom: number;
   shoes: number;
   accent: number;
-  outfit?: "suit" | "blazer" | "vest";
+  outfit?: "suit" | "blazer" | "vest" | "gown";
   sleeve?: number;
   legs?: number;
   skirt?: boolean;
@@ -20,17 +26,15 @@ export interface CharacterDef {
 }
 
 export const CHARACTERS: CharacterDef[] = [
-  { name: "Sunny", skin: 0xffdcb8, hair: 0xf2c14e, top: 0x4f9de8, bottom: 0x34407a, shoes: 0xffffff, accent: 0xffe066 },
-  { name: "Berry", skin: 0xffe3d3, hair: 0xff7eb6, top: 0xff9ac8, bottom: 0xc4568f, shoes: 0xffffff, accent: 0xe8365d },
-  { name: "Mochi", skin: 0xe9b88c, hair: 0x7a4b30, top: 0x7fdcbc, bottom: 0x3f5a6e, shoes: 0xfff4d6, accent: 0xff9eae },
-  { name: "Ruby", skin: 0xf6cfae, hair: 0x2a2236, top: 0xe0455a, bottom: 0x2f2f4f, shoes: 0xffffff, accent: 0xffd23f },
-
-  { name: "Reed", skin: 0xf6cfae, hair: 0x3b2a20, top: 0x2f3f6b, bottom: 0x2a3760, shoes: 0x1c1a24, accent: 0xe0455a, outfit: "suit" },
-  { name: "Park", skin: 0xffe0c4, hair: 0x1f1a2b, top: 0xb9c0cc, bottom: 0x4a4f63, shoes: 0x2b2140, accent: 0xffd23f, outfit: "blazer", skirt: true, legs: 0xffe0c4 },
-  { name: "Chen", skin: 0xe9b88c, hair: 0xcfd3dc, top: 0x3d4152, bottom: 0x3d4152, shoes: 0x1c1a24, accent: 0x3ec6b0, outfit: "suit", glasses: true },
-  { name: "Morgan", skin: 0xd9a577, hair: 0x6b3f25, top: 0x5b6f8c, bottom: 0x3a3f55, shoes: 0x5a3a28, accent: 0xffc857, outfit: "vest", sleeve: 0xffffff },
-  { name: "Nova", skin: 0xffdcb8, hair: 0xe8c26a, top: 0xf3e6d0, bottom: 0x2b2b3d, shoes: 0x7a2e3a, accent: 0xe0455a, outfit: "blazer", skirt: true, legs: 0xffdcb8 },
-  { name: "Vega", skin: 0x8d5a3b, hair: 0x1b1522, top: 0x2fa59a, bottom: 0x2f6f6a, shoes: 0xf5f0e6, accent: 0xffd23f, outfit: "blazer" },
+  { name: "Sunny", skin: 0xffdcb8, hair: 0xf2c14e, hairStyle: "tuft", top: 0x4f9de8, bottom: 0x34407a, shoes: 0xffffff, accent: 0xffe066 },
+  { name: "Berry", skin: 0xffe3d3, hair: 0xff7eb6, hairStyle: "twintails", hairAcc: "ribbons", top: 0xff9ac8, bottom: 0xc4568f, shoes: 0xffffff, accent: 0xe8365d },
+  { name: "Mochi", skin: 0xe9b88c, hair: 0x7a4b30, hairStyle: "short", hairAcc: "beanie", top: 0x7fdcbc, bottom: 0x3f5a6e, shoes: 0xfff4d6, accent: 0xff9eae },
+  { name: "Ruby", skin: 0xf6cfae, hair: 0x2a2236, hairStyle: "bob", hairAcc: "clip", top: 0xe0455a, bottom: 0x2f2f4f, shoes: 0xffffff, accent: 0xffd23f },
+  { name: "Reed", skin: 0xf6cfae, hair: 0x3b2a20, hairStyle: "short", top: 0x2f3f6b, bottom: 0x2a3760, shoes: 0x1c1a24, accent: 0xe0455a, outfit: "suit" },
+  { name: "Park", skin: 0xffe0c4, hair: 0x1f1a2b, hairStyle: "bangs", top: 0xb9c0cc, bottom: 0x4a4f63, shoes: 0x2b2140, accent: 0xffd23f, outfit: "blazer", skirt: true, legs: 0xffe0c4 },
+  { name: "Chen", skin: 0xe9b88c, hair: 0xcfd3dc, hairStyle: "quiff", top: 0x3d4152, bottom: 0x3d4152, shoes: 0x1c1a24, accent: 0x3ec6b0, outfit: "suit", glasses: true },
+  { name: "Morgan", skin: 0xd9a577, hair: 0x6b3f25, hairStyle: "curly", top: 0x5b6f8c, bottom: 0x3a3f55, shoes: 0x5a3a28, accent: 0xffc857, outfit: "vest", sleeve: 0xffffff },
+  { name: "Noy", skin: 0xf0c8a0, hair: 0x1f1b28, hairStyle: "sidepart", top: 0x23232e, bottom: 0x23232e, shoes: 0x111018, accent: 0x23232e, outfit: "suit" },  { name: "Drei", skin: 0xffdcb8, hair: 0xf7d94c, hairStyle: "wavy", top: 0xffc928, bottom: 0xffc928, shoes: 0xfff3b0, accent: 0xdff6ff, outfit: "gown", sleeve: 0xffdcb8, legs: 0xffdcb8 },
 ];
 export const CHARACTER_COUNT = CHARACTERS.length;
 
@@ -68,6 +72,13 @@ export function buildCharacter(design: number, dir: Dir, step: number, bob: numb
   add(legC, 9, 16, 2, 2 - lR);
   add(d.shoes, 9, 18 - lR, 3, 2);
   if (d.skirt) add(d.bottom, 5, 16, 6, 1);
+  if (d.outfit === "gown") {
+    add(d.top, 4, 16, 8, 1);
+    add(d.top, 3, 17, 10, 2);
+    add(shade(d.top, 0.88), 6, 17, 1, 2, false);
+    add(shade(d.top, 0.88), 9, 17, 1, 2, false);
+    add(shade(d.top, 1.2), 3, 18, 10, 1, false);
+  }
 
   const sleeve = d.sleeve ?? d.top;
   add(d.top, 5, 13 + t, 6, 3 - t);
@@ -77,7 +88,15 @@ export function buildCharacter(design: number, dir: Dir, step: number, bob: numb
   add(sleeve, 11, 13 + t - sw, 2, 2);
   add(d.skin, 11, 15 + t - sw, 2, 1);
 
-  if (front && d.outfit) {
+  if (d.outfit === "gown") {
+    add(d.skin, 5, 13 + t, 6, 1, false);
+    if (front) {
+      add(d.skin, 7, 14 + t, 2, 1, false);
+      add(d.accent, 6, 13 + t, 4, 1, false);
+      add(0xffffff, 7, 14 + t, 2, 1, false);
+      add(shade(d.top, 0.85), 5, 15 + t, 6, 1, false);
+    }
+  } else if (front && d.outfit) {
     const by = 13 + t;
     const bh = 3 - t;
     const white = 0xffffff;
@@ -94,7 +113,7 @@ export function buildCharacter(design: number, dir: Dir, step: number, bob: numb
       add(white, 9, by, 1, 1, false);
       add(shade(d.top, 0.78), 6, by + 1, 1, bh - 1, false);
       add(d.accent, 9, by + 1, 1, 1, false);
-    } else {
+    } else if (d.outfit === "vest") {
       add(white, 6, by, 4, bh, false);
       add(d.accent, 7, by + 1, 2, bh - 1, false);
     }
@@ -118,58 +137,92 @@ export function buildCharacter(design: number, dir: Dir, step: number, bob: numb
     head(c, 1, 5, 14, 6);
   }
 
-  switch (design) {
-    case 0:
+  const sides = (h: number) => {
+    if (front) {
+      head(c, 1, 5, 2, h);
+      head(c, 13, 5, 2, h);
+    } else {
+      head(c, 1, 5, 14, h);
+    }
+  };
+
+  switch (d.hairStyle) {
+    case "short":
+      head(c, 5, 1, 6, 1);
+      break;
+    case "tuft":
       head(c, 8, 0, 2, 2);
       break;
-    case 1:
-      head(c, -1, 7, 2, 6);
-      head(d.accent, -1, 6, 2, 1);
-      head(c, 15, 7, 2, 6);
-      head(d.accent, 15, 6, 2, 1);
+    case "sidepart":
+      head(c, 4, 1, 8, 1);
+      head(c, 3, 2, 2, 1);
       break;
-    case 2:
-      head(d.top, 3, 2, 10, front ? 3 : 5);
-      head(d.top, 3, 0, 3, 3);
-      head(d.top, 10, 0, 3, 3);
-      head(d.accent, 4, 1, 1, 2, false);
-      head(d.accent, 11, 1, 1, 2, false);
+    case "spiky":
+      head(c, 4, 1, 8, 1);
+      head(c, 4, 0, 2, 1);
+      head(c, 7, -1, 2, 2);
+      head(c, 10, 0, 2, 1);
       break;
-    case 3:
+    case "pompadour":
+      head(c, 4, 0, 8, 2);
+      head(c, 5, -1, 6, 1);
+      break;
+    case "quiff":
+      head(c, 6, 0, 6, 2);
+      head(c, 9, -1, 3, 1);
+      break;
+    case "curly":
+      head(c, 3, 1, 10, 2);
+      head(c, 3, 0, 3, 1);
+      head(c, 6, -1, 4, 2);
+      head(c, 10, 0, 3, 1);
+      break;
+    case "long":
+      sides(9);
+      break;
+    case "bangs":
+      sides(9);
+      if (front) head(c, 3, 5, 10, 1);
+      break;
+    case "wavy":
       if (front) {
-        head(c, 1, 5, 2, 8);
-        head(c, 13, 5, 2, 8);
+        head(c, 0, 5, 3, 10);
+        head(c, 13, 5, 3, 10);
+        head(c, 1, 15, 2, 1);
+        head(c, 13, 15, 2, 1);
       } else {
-        head(c, 1, 5, 14, 8);
-      }
-      head(d.accent, 10, 4, 2, 1, false);
-      break;
-    case 4:
-      head(c, 5, 1, 6, 1);
-      break;
-    case 5:
-      if (front) {
-        head(c, 1, 5, 2, 9);
-        head(c, 13, 5, 2, 9);
-      } else {
-        head(c, 1, 5, 14, 9);
+        head(c, 0, 5, 16, 10);
+        head(c, 1, 15, 14, 1);
       }
       break;
-    case 6:
-      head(c, 5, 1, 6, 1);
-      head(c, 3, 2, 3, 1);
+    case "bob":
+      sides(8);
       break;
-    case 7:
-      head(c, 5, 1, 5, 1);
-      break;
-    case 8:
-      head(c, 6, 0, 4, 2);
-      break;
-    case 9:
+    case "ponytail":
       head(c, 11, 1, 4, 2);
       if (front) head(c, 14, 3, 2, 7);
       else head(c, 13, 3, 3, 9);
       break;
+    case "bun":
+      head(c, 6, -1, 4, 3);
+      break;
+    case "twintails":
+      head(c, -1, 7, 2, 6);
+      head(c, 15, 7, 2, 6);
+      break;
+  }
+
+  if (d.hairAcc === "ribbons") {
+    head(d.accent, -1, 6, 2, 1);
+    head(d.accent, 15, 6, 2, 1);
+  } else if (d.hairAcc === "clip") {
+    head(d.accent, 10, 4, 2, 1, false);
+  } else if (d.hairAcc === "beanie") {
+    head(d.top, 3, 2, 10, front ? 3 : 5);
+    head(d.top, 3, 0, 3, 3);
+    head(d.top, 10, 0, 3, 3);
+    head(d.accent, 4, 1, 1, 2, false);
+    head(d.accent, 11, 1, 1, 2, false);
   }
 
   if (front) {

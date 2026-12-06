@@ -6,12 +6,13 @@ import AuthForm, { type AuthUser } from "@/components/AuthForm";
 import CharacterPicker from "@/components/CharacterPicker";
 import ChatInput from "@/components/ChatInput";
 import OfficeGame from "@/components/OfficeGame";
-import type { JoinResult, PlayerInfo } from "@/shared/types";
+import RoomMenu from "@/components/RoomMenu";
+import { ROOMS, type RoomId } from "@/shared/rooms";
+import type { JoinResult, RoomCounts, RoomSnapshot } from "@/shared/types";
 
 interface Session {
   socket: Socket;
-  you: PlayerInfo;
-  players: PlayerInfo[];
+  initial: RoomSnapshot;
 }
 type Stage = "loading" | "auth" | "pick" | "playing";
 
@@ -19,9 +20,14 @@ export default function Home() {
   const [stage, setStage] = useState<Stage>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [room, setRoom] = useState<RoomId>("lounge");
+  const [counts, setCounts] = useState<RoomCounts | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const socketRef = useRef<Socket | null>(null);
+  const toastTimer = useRef<number | null>(null);
 
+  // Already logged in? (cookie from a previous visit)
   useEffect(() => {
     fetch("/api/auth/me")
       .then(async (res) => {
@@ -38,10 +44,17 @@ export default function Home() {
   useEffect(() => {
     return () => {
       socketRef.current?.disconnect();
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
     };
   }, []);
 
-  function connect(): Promise<Session> {
+  function flash(message: string) {
+    setToast(message);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3000);
+  }
+
+  function connect(startRoom: RoomId): Promise<Session> {
     socketRef.current?.disconnect();
     return new Promise((resolve, reject) => {
       const socket = io();
@@ -59,20 +72,23 @@ export default function Home() {
       };
       socket.once("connect_error", onError);
       socket.once("connect", () => {
-        socket.emit("player:join", {}, (res: JoinResult) => {
+        socket.emit("player:join", { room: startRoom }, (res: JoinResult) => {
           socket.off("connect_error", onError);
           if (!res.ok) {
             socket.disconnect();
             reject(new Error(res.error));
             return;
           }
-          resolve({ socket, you: res.you, players: res.players });
+          resolve({
+            socket,
+            initial: { room: res.room, you: res.you, players: res.players, counts: res.counts },
+          });
         });
       });
     });
   }
 
-  async function enter(character: number): Promise<string | null> {
+  async function enter(character: number, startRoom: RoomId): Promise<string | null> {
     setNotice(null);
     try {
       const res = await fetch("/api/character", {
@@ -89,14 +105,23 @@ export default function Home() {
         return data?.error ?? "Could not save your character";
       }
 
-      const s = await connect();
-      s.socket.on("session:replaced", () => setNotice("This account entered the office from another tab."));
+      const s = await connect(startRoom);
+      s.socket.on("session:replaced", () => setNotice("This account entered from another tab."));
       s.socket.on("disconnect", (reason) => {
-        if (reason === "io client disconnect") return;
+        if (reason === "io client disconnect") return; // we left on purpose
         setSession(null);
         setStage("pick");
-        setNotice((prev) => prev ?? "Connection lost. Enter the office again.");
+        setNotice((prev) => prev ?? "Connection lost. Enter again.");
       });
+      s.socket.on("room:changed", (snap: RoomSnapshot) => {
+        setRoom(snap.room);
+        setCounts(snap.counts);
+      });
+      s.socket.on("rooms:counts", (c: RoomCounts) => setCounts(c));
+      s.socket.on("room:error", (message: string) => flash(message));
+
+      setRoom(s.initial.room);
+      setCounts(s.initial.counts);
       setSession(s);
       setStage("playing");
       return null;
@@ -124,7 +149,9 @@ export default function Home() {
     return (
       <main className="relative h-screen w-screen bg-[#1a1c2c]">
         <div className="absolute left-3 top-3 z-10 flex items-center gap-3 rounded bg-black/60 px-3 py-2 font-mono text-xs text-white">
-          <span>{session.you.username} · WASD/arrows to move · Enter to chat</span>
+          <span>
+            {session.initial.you.username} · {ROOMS[room].name} · WASD/arrows to move · Enter to chat
+          </span>
           <button
             onClick={(e) => {
               e.currentTarget.blur();
@@ -135,7 +162,13 @@ export default function Home() {
             Leave
           </button>
         </div>
-        <OfficeGame socket={session.socket} you={session.you} players={session.players} />
+        {counts && <RoomMenu socket={session.socket} current={room} counts={counts} />}
+        {toast && (
+          <div className="absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded bg-red-500/90 px-3 py-1 font-mono text-xs text-white">
+            {toast}
+          </div>
+        )}
+        <OfficeGame socket={session.socket} initial={session.initial} />
         <ChatInput socket={session.socket} />
       </main>
     );
