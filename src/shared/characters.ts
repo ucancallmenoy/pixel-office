@@ -35,7 +35,7 @@ export const CHARACTERS: CharacterDef[] = [
   { name: "Chen", skin: 0xe9b88c, hair: 0xcfd3dc, hairStyle: "quiff", top: 0x3d4152, bottom: 0x3d4152, shoes: 0x1c1a24, accent: 0x3ec6b0, outfit: "suit", glasses: true },
   { name: "Morgan", skin: 0xd9a577, hair: 0x6b3f25, hairStyle: "curly", top: 0x5b6f8c, bottom: 0x3a3f55, shoes: 0x5a3a28, accent: 0xffc857, outfit: "vest", sleeve: 0xffffff },
   { name: "Noy", skin: 0xf0c8a0, hair: 0x1f1b28, hairStyle: "tuft", top: 0x23232e, bottom: 0x23232e, shoes: 0x111018, accent: 0x23232e, outfit: "suit" },  
-  { name: "Drei", skin: 0xffdcb8, hair: 0xf7d94c, hairStyle: "wavy", top: 0xffc928, bottom: 0xffc928, shoes: 0xfff3b0, accent: 0xdff6ff, outfit: "gown", sleeve: 0xffdcb8, legs: 0xffdcb8 },
+  { name: "Rea", skin: 0xffdcb8, hair: 0xf7d94c, hairStyle: "wavy", top: 0xffc928, bottom: 0xffc928, shoes: 0xfff3b0, accent: 0xdff6ff, outfit: "gown", sleeve: 0xffdcb8, legs: 0xffdcb8 },
 ];
 export const CHARACTER_COUNT = CHARACTERS.length;
 
